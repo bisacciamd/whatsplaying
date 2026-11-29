@@ -1,7 +1,8 @@
 // @ts-ignore
 import XMLParser from "react-xml-parser";
-import { Lyrics, MediaPlayer, MetadataFlat, MetadataWithChildren, Queue } from "./media-player.type";
+import { Lyrics, MediaPlayer, Queue } from "./media-player.type";
 import { mediaPlayerHeaders } from "./utils/getHeaders";
+import { buildThumb, flattenMetadata, refreshSessionPlayer } from "./sessions";
 
 export async function sendPlayBackCommand(mediaPlayer: MediaPlayer, action: string): Promise<void> {
   const response = await fetch(`${mediaPlayer.uri}/player/playback/${action}`, {
@@ -26,6 +27,9 @@ export async function setParameterCommand(mediaPlayer: MediaPlayer, params: stri
 }
 
 export async function updateMediaPlayer(mediaPlayer: MediaPlayer, commandId: number): Promise<MediaPlayer> {
+  if (mediaPlayer.isSession) {
+    return refreshSessionPlayer(mediaPlayer);
+  }
   try {
     const baseUrl = `${mediaPlayer.uri}/player/timeline/poll?commandID=${commandId}`;
     const response = await fetch(`${baseUrl}&includeMetadata=1&type=music`, {
@@ -51,17 +55,9 @@ export async function updateMediaPlayer(mediaPlayer: MediaPlayer, commandId: num
       if (!currentlyPlaying) {
         return mediaPlayer;
       }
-      const isTidal = currentlyPlaying.attribution === "com.tidal";
-      let thumbUrl = isTidal ? currentlyPlaying?.parentThumb : currentlyPlaying?.thumb;
-      const thumbSize = "width=1080&height=1080";
-      const thumbParameters = `url=${thumbUrl}&quality=90&format=jpeg&X-Plex-Token=${mediaPlayer.token}`;
-      // The /photo/:/transcode endpoint lives on the Plex Media Server, so build
-      // it from the server URI. The old code used the *client* player's raw
-      // address:port over hard-coded https, which failed on many LANs and left
-      // the now-playing screen without artwork (upstream issue #13).
-      let thumb = isTidal
-        ? `https://images.plex.tv/photo/?url=${thumbUrl}`
-        : `${mediaPlayer.server.uri}/photo/:/transcode?${thumbSize}&${thumbParameters}`;
+      // Artwork comes from the Plex Media Server's /photo/:/transcode, not the
+      // client player's address (upstream issue #13).
+      const thumb = buildThumb(currentlyPlaying, mediaPlayer.server, mediaPlayer.token) ?? "";
       mediaPlayer.metadata = {
         ...flattenMetadata(currentlyPlaying),
         thumb,
@@ -77,25 +73,6 @@ export async function updateMediaPlayer(mediaPlayer: MediaPlayer, commandId: num
     return mediaPlayer;
   }
 }
-
-const flattenMetadata = (metadata: MetadataWithChildren): MetadataFlat => {
-  const media = metadata.Media[0];
-  const part = media.Part[0];
-  const stream = part.Stream.find((stream) => !!stream.key) ?? part.Stream[0];
-
-  return {
-    ...metadata,
-    Media: {
-      ...media,
-      Part: {
-        ...part,
-        Stream: {
-          ...stream,
-        },
-      },
-    },
-  };
-};
 
 const getPlayQueues = async (mediaPlayer: MediaPlayer): Promise<Queue | undefined> => {
   if (!mediaPlayer.containerKey) {

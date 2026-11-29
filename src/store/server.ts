@@ -3,6 +3,7 @@ import XMLParser from "react-xml-parser";
 import { BaseMediaPlayerServer, PlexConnection, PlexResource, PlexSonosResource, PlexUser } from "./server.interface";
 import { MediaPlayer } from "./media-player.type";
 import { getClientIdentifier } from "./utils/clientIdentifier";
+import { getSessionPlayers } from "./sessions";
 
 const getHeaders = (token: string) => ({
   "X-Plex-Version": "1.0",
@@ -104,13 +105,17 @@ export async function getMediaPlayers(token: string): Promise<MediaPlayer[]> {
       throw new Error("We couldn't find a server in your local network :(");
     }
     // In parallel: a sleeping client used to hold up the Sonos lookup by its timeout.
-    const [clients, sonos] = await Promise.all([
+    const [clients, sonos, sessions] = await Promise.all([
       getClients(resources, server, token),
       getSonosResource(server, token),
+      getSessionPlayers(server, token),
     ]);
 
+    // Whatever the server says is playing wins over the companion-poll entry for
+    // the same device: it works whether or not the browser can reach the client.
+    const playingIds = new Set(sessions.map((s) => s.clientIdentifier));
     return (
-      [...clients, ...sonos]
+      [...sessions, ...clients.filter((c) => !playingIds.has(c.clientIdentifier)), ...sonos]
         // sorts by name
         .sort((a, b) => a.name.localeCompare(b.name))
     );

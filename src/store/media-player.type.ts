@@ -52,6 +52,8 @@ export type MediaPlayer = {
   time: number;
   /** True for the synthetic server-only source (see MediaPlayerState.serverPlayer). */
   isServer?: boolean;
+  /** Built from the server's /status/sessions (see store/sessions.ts), not a companion poll. */
+  isSession?: boolean;
   ratingKey?: number;
   key?: string;
   containerKey?: string;
