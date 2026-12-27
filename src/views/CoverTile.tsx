@@ -1,6 +1,7 @@
 import { FunctionComponent, useEffect, useMemo, useState } from "react";
 import { useLibraryStore, useMediaPlayerStore, useUserStore } from "../store/store";
 import { buildThumb, fetchSessions } from "../store/sessions";
+import { feedCover, fetchFeed } from "../store/turntable";
 import { BaseMediaPlayerServer } from "../store/server.interface";
 
 /**
@@ -9,6 +10,7 @@ import { BaseMediaPlayerServer } from "../store/server.interface";
  *
  * Shows what Plex is playing (server /status/sessions; a playing session wins over a
  * paused one). With nothing playing it rotates through random albums from the library.
+ * A record on the turntable wins over Plex; its tile opens the record's own page.
  * The whole tile is a link that opens the shown album in Plexamp, using the same
  * listen.plex.tv/player/playback/playMedia URL that Plexamp writes to NFC tags.
  */
@@ -24,6 +26,8 @@ interface Shown {
   thumb: string;
   albumKey: string;
   title: string;
+  /** Instead of Plexamp: the record's page. */
+  link?: string;
 }
 
 export const CoverTile: FunctionComponent = () => {
@@ -47,6 +51,17 @@ export const CoverTile: FunctionComponent = () => {
     let alive = true;
     const tick = async () => {
       try {
+        const record = await fetchFeed();
+        if (record?.playing && feedCover(record)) {
+          if (alive)
+            setPlaying({
+              thumb: feedCover(record),
+              albumKey: "",
+              title: `${record.artist ?? ""} - ${record.album ?? ""}`,
+              link: record.link ?? undefined,
+            });
+          return;
+        }
         const sessions = await fetchSessions(server, plexToken);
         const rank = (s: string | undefined) => (s === "playing" || s === "buffering" ? 0 : s === "paused" ? 1 : 2);
         const best = [...sessions].sort((a, b) => rank(a.Player?.state) - rank(b.Player?.state))[0];
@@ -100,10 +115,10 @@ export const CoverTile: FunctionComponent = () => {
 
   return (
     <a
-      href={plexampLink(server.client_identifier, shown.albumKey)}
+      href={shown.link ?? plexampLink(server.client_identifier, shown.albumKey)}
       target="_blank"
       rel="noopener noreferrer"
-      title={`${shown.title.trim()} (open in Plexamp)`}
+      title={`${shown.title.trim()} (open ${shown.link ? "the record" : "in Plexamp"})`}
       style={{ ...box, cursor: "pointer" }}
     >
       <img

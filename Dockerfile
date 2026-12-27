@@ -15,15 +15,14 @@ FROM node:20-alpine
 
 WORKDIR /app
 
-RUN npm install -g serve
-
-# Only the built output is needed at runtime. A mounted /app/config.json overlays
-# this directory and is served at /config.json.
-COPY --from=build /app/dist ./
+# Only the built output is needed at runtime. A mounted /app/config.json is served
+# at /config.json instead of the built one.
+COPY --from=build /app/dist ./public/
+COPY server.mjs ./
 
 ENV PORT=5000
 
 EXPOSE $PORT
 
 # Use the environment variable in the command
-CMD serve -s . -l $PORT
+CMD ["node", "server.mjs"]

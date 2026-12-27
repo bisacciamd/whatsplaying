@@ -54,6 +54,8 @@ export type MediaPlayer = {
   isServer?: boolean;
   /** Built from the server's /status/sessions (see store/sessions.ts), not a companion poll. */
   isSession?: boolean;
+  /** The turntable, through Calpera (see store/turntable.ts). No Plex server, no controls. */
+  isTurntable?: boolean;
   ratingKey?: number;
   key?: string;
   containerKey?: string;

@@ -3,6 +3,7 @@ import { create } from "zustand";
 import { PlexUser } from "./server.interface";
 import { Lyrics, MediaPlayer, MediaPlayerState } from "./media-player.type";
 import { getLyrics, playOnPlayer, sendPlayBackCommand, setParameterCommand, updateMediaPlayer } from "./media_player";
+import { getTurntable } from "./turntable";
 import { getMediaPlayers, getServerPlayer, getUser } from "./server";
 import { getLibrary, getPlaylists } from "./library";
 import { LibraryState } from "./library.interface";
@@ -131,11 +132,15 @@ export const useMediaPlayerStore = create<MediaPlayerState>(
         set({ selectedMediaPlayer: player });
       },
       getMediaPlayers: async () => {
+        const asked = getMediaPlayers(useUserStore.getState().configuration.plexToken);
+        // Asked on its own, so that a record shows even when Plex does not answer.
+        const turntable = getTurntable();
         try {
-          const mediaPlayers = await getMediaPlayers(useUserStore.getState().configuration.plexToken);
-          set({ mediaPlayers, mediaPlayersLoaded: true });
+          const plex = await asked;
+          set({ mediaPlayers: [...(await turntable), ...plex], mediaPlayersLoaded: true });
         } catch (e: unknown) {
-          set({ mediaPlayersLoaded: true });
+          const mediaPlayers = await turntable;
+          set(mediaPlayers.length ? { mediaPlayers, mediaPlayersLoaded: true } : { mediaPlayersLoaded: true });
           if (e instanceof Error) {
             set({ error: [...get().error, e.message] });
             if (e.cause === "token") {

@@ -68,6 +68,9 @@ automatically if your media players are stopped/unreachable for 30 seconds. Defa
 
 - `intervalBetweenAlbums`: OPTIONAL. This is the time in seconds between slides in the Album Library. Defaults to 30 seconds.
 
+- `calperaUrl`: OPTIONAL, only read from the mounted `config.json`. Address of a Calpera feed (`http://<mac>:18121`), to show the
+record on a turntable as one more player, with cover and lyrics. `server.mjs` passes the feed on under `/calpera`.
+
 Once you have set the configuration, if you ever want to change it again, navigate to `/config` in your browser.
 
 > **Note on precedence:** settings you save from `/config` are stored in your browser's `localStorage` and take

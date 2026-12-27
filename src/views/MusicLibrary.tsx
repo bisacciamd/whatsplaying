@@ -39,7 +39,9 @@ const MusicLibrary: React.FC = () => {
   // Source the library from the selected player, the first real client, or —
   // crucially for a screensaver — the Plex server itself when no client/Sonos is
   // awake. The album library only needs the server, so it can run 24/7.
-  const sourcePlayer = selectedMediaPlayer ?? mediaPlayers[0] ?? serverPlayer;
+  // The turntable has no Plex server behind it.
+  const selected = selectedMediaPlayer?.isTurntable ? undefined : selectedMediaPlayer;
+  const sourcePlayer = selected ?? mediaPlayers.find((p) => !p.isTurntable) ?? serverPlayer;
 
   const albums = useMemo(() => {
     const all = library.flatMap((item) => item.Metadata ?? []);
@@ -102,7 +104,7 @@ const MusicLibrary: React.FC = () => {
   const chromeVisible = !ambient && isInteracting;
 
   // Playback needs a real client to play ON — never the synthetic server source.
-  const playbackTarget = selectedMediaPlayer ?? mediaPlayers.find((p) => !p.isServer);
+  const playbackTarget = selected ?? mediaPlayers.find((p) => !p.isServer && !p.isTurntable);
 
   const handlePlayAlbum = (ratingKey: string) => {
     if (!playbackTarget) return;

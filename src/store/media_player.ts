@@ -3,6 +3,7 @@ import XMLParser from "react-xml-parser";
 import { Lyrics, MediaPlayer, Queue } from "./media-player.type";
 import { mediaPlayerHeaders } from "./utils/getHeaders";
 import { buildThumb, flattenMetadata, refreshSessionPlayer } from "./sessions";
+import { refreshTurntable, turntableLyrics } from "./turntable";
 
 export async function sendPlayBackCommand(mediaPlayer: MediaPlayer, action: string): Promise<void> {
   const response = await fetch(`${mediaPlayer.uri}/player/playback/${action}`, {
@@ -27,6 +28,9 @@ export async function setParameterCommand(mediaPlayer: MediaPlayer, params: stri
 }
 
 export async function updateMediaPlayer(mediaPlayer: MediaPlayer, commandId: number): Promise<MediaPlayer> {
+  if (mediaPlayer.isTurntable) {
+    return refreshTurntable(mediaPlayer);
+  }
   if (mediaPlayer.isSession) {
     return refreshSessionPlayer(mediaPlayer);
   }
@@ -90,6 +94,9 @@ const getPlayQueues = async (mediaPlayer: MediaPlayer): Promise<Queue | undefine
 };
 
 export const getLyrics = async (mediaPlayer: MediaPlayer): Promise<Lyrics | undefined> => {
+  if (mediaPlayer.isTurntable) {
+    return turntableLyrics();
+  }
   if (!mediaPlayer.metadata?.Media.Part.Stream?.key) {
     return undefined;
   }

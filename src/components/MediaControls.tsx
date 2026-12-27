@@ -50,6 +50,7 @@ export const MediaControls: FunctionComponent<IMediaControlsProps> = ({ plexamp 
         </Box>
 
         <Box>
+          {!plexamp.isTurntable && (
           <Box // control player
             sx={{
               display: "flex",
@@ -80,6 +81,7 @@ export const MediaControls: FunctionComponent<IMediaControlsProps> = ({ plexamp 
               <SkipNext sx={{ fontSize: "2rem", width: "3rem", height: "3rem" }} />
             </IconButton>
           </Box>
+          )}
           <Box // volume control
             sx={{
               display: "flex",
@@ -89,6 +91,7 @@ export const MediaControls: FunctionComponent<IMediaControlsProps> = ({ plexamp 
               flexWrap: "wrap",
             }}
           >
+            {!plexamp.isTurntable && (
             <Slider
               step={1}
               aria-label="volume"
@@ -97,12 +100,13 @@ export const MediaControls: FunctionComponent<IMediaControlsProps> = ({ plexamp 
               max={100}
               onChange={(_, value) => setVolumeLevel(plexamp, value as number)}
             />
+            )}
             <Typography variant="subtitle2">{plexamp.name}</Typography>
           </Box>
         </Box>
       </Box>
       <Box sx={{ width: "100%" }}>
-        <LinearProgress variant="determinate" value={(plexamp.time / plexamp.duration) * 100} />
+        <LinearProgress variant="determinate" value={plexamp.duration ? Math.min(100, (plexamp.time / plexamp.duration) * 100) : 0} />
       </Box>
     </Container>
   );
