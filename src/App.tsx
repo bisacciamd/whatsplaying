@@ -4,6 +4,7 @@ import { Box, CssBaseline, ThemeProvider } from "@mui/material";
 import { MediaPlayers } from "./views/MediaPlayers";
 import MusicLibrary from "./views/MusicLibrary";
 import { Configuration } from "./views/Configuration";
+import { CoverTile } from "./views/CoverTile";
 import { Notification } from "./components/Notification";
 import { useEffect } from "react";
 import { Spinner } from "./components/Spinner.tsx";
@@ -43,6 +44,11 @@ function App() {
         <Switch>
           <Route path="/config">
             <Configuration />
+          </Route>
+
+          {/* Cover only, for a square dashboard tile; links to the album in Plexamp. */}
+          <Route path="/cover">
+            <CoverTile />
           </Route>
 
           <Route path="/albums">
