@@ -36,11 +36,47 @@ async function calpera(path, res) {
   }
 }
 
+// The lyrics of a track in Plex, as text: the .lrc beside the song when the music folder is mounted
+// (Plex drops its word times, and lists new files late), else whatever Plex has.
+const PLEX = (process.env.PLEX_URL ?? "").replace(/\/$/, "");
+const [seen, music] = (process.env.MUSIC_MAP ?? "").split("=>"); // the folder as Plex sees it => as we do
+
+async function lyrics(key, res) {
+  const token = await readFile(mounted, "utf8").then((t) => JSON.parse(t).plexToken).catch(() => undefined);
+  if (!PLEX || !token) return res.writeHead(404).end();
+  const plex = async (path, Accept) => {
+    const r = await fetch(PLEX + path, { headers: { Accept, "X-Plex-Token": token }, signal: AbortSignal.timeout(5000) });
+    if (!r.ok) throw new Error(`Plex answered ${r.status}`);
+    return r;
+  };
+  const send = (text) => res.writeHead(200, { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-cache" }).end(text);
+  try {
+    const track = (await (await plex(`/library/metadata/${key}`, "application/json")).json()).MediaContainer?.Metadata?.[0];
+    const part = track?.type === "track" ? track.Media?.[0]?.Part?.[0] : undefined;
+    if (!part) return res.writeHead(404).end();
+    if (music && part.file?.startsWith(seen + "/")) {
+      const file = normalize(join(music, part.file.slice(seen.length)));
+      const lrc = file.slice(0, -extname(file).length) + ".lrc";
+      const text = lrc.startsWith(music + sep) && (await readFile(lrc, "utf8").catch(() => ""));
+      if (text) return send(text);
+    }
+    const streams = (part.Stream ?? []).filter((s) => s.streamType === 4 && s.key);
+    const best = streams.find((s) => s.format === "lrc") ?? streams[0];
+    if (!best) return res.writeHead(404).end();
+    send(await (await plex(best.key, "*/*")).text());
+  } catch {
+    if (!res.headersSent) res.writeHead(502);
+    res.end();
+  }
+}
+
 createServer(async (req, res) => {
   try {
     if (req.method !== "GET" && req.method !== "HEAD") return res.writeHead(405).end();
     const path = decodeURIComponent(new URL(req.url, "http://x").pathname);
     if (path.startsWith("/calpera/")) return await calpera(path.slice(8), res);
+    const track = /^\/lrc\/(\d+)$/.exec(path);
+    if (track) return await lyrics(track[1], res);
     const file = await fileOf(path);
     if (!file) return res.writeHead(404).end();
     const s = await stat(file);

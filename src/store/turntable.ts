@@ -17,7 +17,11 @@ interface Feed {
   duration: number | null;
   cover: boolean;
   link: string | null;
+  /** The turntable turns a little fast or slow: song seconds per second. */
+  speed?: number;
   lines?: [number, string][];
+  /** Beside `lines`: the words' own times, or null where only the line has one. */
+  words?: ([number, string][] | null)[];
   text?: string;
 }
 
