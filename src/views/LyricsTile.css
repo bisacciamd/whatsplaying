@@ -1,0 +1,32 @@
+/* The dashboard's own colours (The Beagle's Nest: espresso and amber). */
+.ly {
+  position: fixed; inset: 0; overflow: hidden; display: flex; flex-direction: column;
+  background: #1a110b; color: #fdf6ec;
+  font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+}
+.ly-back { position: absolute; inset: -12%; background-size: cover; background-position: center; filter: blur(44px) brightness(.34) saturate(1.1); }
+.ly header { position: relative; z-index: 1; display: flex; gap: .6em; align-items: baseline; padding: 1.1rem 1.4rem .4rem; font-size: clamp(.85rem, 2.6vw, 1.05rem); white-space: nowrap; }
+.ly header b { color: #f5c88c; overflow: hidden; text-overflow: ellipsis; }
+.ly header span { color: rgb(253 246 236 / .7); overflow: hidden; text-overflow: ellipsis; flex-shrink: 2; }
+.ly-box {
+  position: relative; flex: 1; min-height: 0; overflow: hidden;
+  -webkit-mask-image: linear-gradient(transparent, #000 14%, #000 80%, transparent);
+  mask-image: linear-gradient(transparent, #000 14%, #000 80%, transparent);
+}
+.ly-roll { position: absolute; left: 0; right: 0; top: 0; padding: 0 1.4rem; transition: transform .55s cubic-bezier(.3, .8, .3, 1); will-change: transform; }
+.ly-roll p { margin: 0; padding: .32em 0; font-size: clamp(1.25rem, 5.4vw, 2.5rem); line-height: 1.22; font-weight: 600; opacity: .42; transition: opacity .4s; white-space: pre-wrap; text-wrap: balance; }
+.ly-roll p.past { opacity: .28; }
+.ly-roll p.now { opacity: 1; }
+.ly-roll p span { --p: 0%; }
+.ly-roll p.now span {
+  background: linear-gradient(90deg, #ffbf69 var(--p), rgb(253 246 236 / .5) calc(var(--p) + .01%));
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  -webkit-box-decoration-break: clone; box-decoration-break: clone;
+}
+.ly-plain { transition: transform 1s linear; }
+.ly-plain p { opacity: .85; font-size: clamp(1rem, 3.6vw, 1.5rem); font-weight: 400; padding: .12em 0; }
+.ly-box small { position: absolute; right: 1.2rem; bottom: 22%; display: none; }
+.ly:hover .ly-box small { display: block; bottom: auto; top: 16%; font-size: .75rem; color: rgb(253 246 236 / .75); background: rgb(18 11 7 / .7); padding: .15em .6em; border-radius: 1em; }
+.ly-paused .ly-box { opacity: .55; transition: opacity .4s; }
+.ly-note { position: relative; margin: auto; padding: 1rem; text-align: center; font-style: italic; font-size: clamp(1rem, 3.4vw, 1.35rem); color: rgb(231 205 168 / .8); }
+@media (prefers-reduced-motion: reduce) { .ly-roll, .ly-roll p { transition: none; } }
